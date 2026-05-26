@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI B2B Lead Matcher</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{--primary:#6366f1;--primary-dark:#4f46e5;--primary-light:#a5b4fc;--bg:#0f172a;--bg-card:#1e293b;--text:#f1f5f9;--text-muted:#94a3b8;--accent:#22d3ee;--border:#334155;--gradient:linear-gradient(135deg,#6366f1,#22d3ee)}
+        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+        .container{max-width:1200px;margin:0 auto;padding:0 20px}
+        header{padding:40px 0 20px;text-align:center}
+        .logo{display:inline-flex;align-items:center;gap:12px;margin-bottom:16px}
+        .logo-icon{width:48px;height:48px;background:var(--gradient);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px}
+        .logo-text{font-size:28px;font-weight:800;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .tagline{color:var(--text-muted);font-size:18px;margin-bottom:8px}
+        .badge{display:inline-flex;align-items:center;gap:6px;background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);padding:6px 14px;border-radius:20px;font-size:12px;color:var(--primary-light);margin-top:12px}
+        .badge::before{content:'🤖'}
+        .search-section{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:40px;margin:30px 0}
+        .search-section h2{font-size:22px;margin-bottom:8px}
+        .search-section>p{color:var(--text-muted);margin-bottom:24px}
+        .input-group{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+        @media(max-width:640px){.input-group{grid-template-columns:1fr}.search-section{padding:24px}}
+        .input-group label{display:block;font-size:13px;color:var(--text-muted);margin-bottom:6px;font-weight:500}
+        .input-group input,.input-group textarea,.input-group select{width:100%;padding:12px 16px;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;transition:border-color .2s}
+        .input-group input:focus,.input-group textarea:focus,.input-group select:focus{outline:none;border-color:var(--primary)}
+        .input-group textarea{resize:vertical;min-height:80px}
+        .full-width{grid-column:1/-1}
+        .btn-match{display:inline-flex;align-items:center;gap:8px;background:var(--gradient);color:white;border:none;padding:14px 32px;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;transition:transform .2s,box-shadow .2s}
+        .btn-match:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(99,102,241,0.3)}
+        .btn-match:disabled{opacity:.6;cursor:not-allowed;transform:none}
+        .results-section{margin:30px 0 60px}
+        .results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+        .results-header h2{font-size:20px}
+        .results-count{color:var(--text-muted);font-size:14px}
+        .match-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:16px;transition:border-color .2s,transform .2s}
+        .match-card:hover{border-color:var(--primary);transform:translateY(-2px)}
+        .match-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+        .match-company{font-size:18px;font-weight:700}
+        .match-score{display:inline-flex;align-items:center;gap:4px;background:rgba(34,211,238,0.12);color:var(--accent);padding:4px 12px;border-radius:8px;font-size:13px;font-weight:600}
+        .match-industry{color:var(--text-muted);font-size:13px;margin-bottom:12px}
+        .match-description{color:var(--text-muted);font-size:14px;margin-bottom:16px}
+        .match-reason{background:rgba(99,102,241,0.08);border-left:3px solid var(--primary);padding:12px 16px;border-radius:0 8px 8px 0;margin-bottom:12px}
+        .match-reason-title{font-size:12px;color:var(--primary-light);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+        .match-reason-text{font-size:14px;color:var(--text)}
+        .match-tags{display:flex;flex-wrap:wrap;gap:8px}
+        .match-tag{background:rgba(99,102,241,0.12);color:var(--primary-light);padding:4px 10px;border-radius:6px;font-size:12px}
+        .loading{text-align:center;padding:40px;color:var(--text-muted)}
+        .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+        footer{text-align:center;padding:40px 0;color:var(--text-muted);font-size:13px;border-top:1px solid var(--border)}
+        footer a{color:var(--primary-light);text-decoration:none}
+        .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+        .example-chip{background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.25);color:var(--primary-light);padding:6px 14px;border-radius:20px;font-size:13px;cursor:pointer;transition:background .2s}
+        .example-chip:hover{background:rgba(99,102,241,0.2)}
+        .hidden{display:none}
+        .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:30px 0}
+        @media(max-width:640px){.stats{grid-template-columns:1fr}}
+        .stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center}
+        .stat-number{font-size:32px;font-weight:800;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .stat-label{color:var(--text-muted);font-size:13px;margin-top:4px}
+        .web-results{margin-top:20px;padding-top:20px;border-top:1px solid var(--border)}
+        .web-results h3{font-size:16px;margin-bottom:12px;color:var(--accent)}
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="logo">
+            <div class="logo-icon">🔗</div>
+            <span class="logo-text">B2B Lead Matcher</span>
+        </div>
+        <p class="tagline">AI-powered business matchmaking — find your perfect partner in seconds</p>
+        <div class="badge">Powered by AI Agent</div>
+    </header>
+    <div class="stats">
+        <div class="stat-card"><div class="stat-number">25+</div><div class="stat-label">Companies in Database</div></div>
+        <div class="stat-card"><div class="stat-number">8</div><div class="stat-label">Industries Covered</div></div>
+        <div class="stat-card"><div class="stat-number">&lt; 3s</div><div class="stat-label">Match Time</div></div>
+    </div>
+    <section class="search-section">
+        <h2>🎯 Describe Your Business</h2>
+        <p>Tell us about your company and we'll find the best B2B partners for you.</p>
+        <div class="input-group">
+            <div><label>Company Name (optional)</label><input type="text" id="companyName" placeholder="e.g. Acme Corp"></div>
+            <div><label>Industry</label>
+                <select id="industry">
+                    <option value="">Select your industry...</option>
+                    <option value="saas">SaaS / Software</option>
+                    <option value="ai">AI / Machine Learning</option>
+                    <option value="marketing">Marketing / Advertising</option>
+                    <option value="healthtech">HealthTech / BioTech</option>
+                    <option value="fintech">FinTech / Payments</option>
+                    <option value="ecommerce">E-Commerce / Retail</option>
+                    <option value="devtools">Developer Tools</option>
+                    <option value="cybersecurity">Cybersecurity</option>
+                    <option value="edtech">EdTech</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+            <div class="full-width"><label>What does your company do? What partners are you looking for?</label>
+                <textarea id="description" placeholder="e.g. We build AI-powered CRM tools for small businesses. Looking for marketing agencies, data providers, or integration partners..."></textarea>
+            </div>
+        </div>
+        <button class="btn-match" id="matchBtn" onclick="findMatches()"><span>🔍</span> Find Matches</button>
+        <div class="examples">
+            <span class="example-chip" onclick="fillExample('saas-crm')">SaaS CRM Company</span>
+            <span class="example-chip" onclick="fillExample('ai-health')">AI HealthTech Startup</span>
+            <span class="example-chip" onclick="fillExample('marketing-agency')">Digital Marketing Agency</span>
+            <span class="example-chip" onclick="fillExample('devtools')">Developer Tools</span>
+            <span class="example-chip" onclick="fillExample('fintech')">FinTech Payments</span>
+        </div>
+    </section>
+    <section class="results-section hidden" id="resultsSection">
+        <div class="results-header"><h2>🎯 Top Matches</h2><span class="results-count" id="resultsCount"></span></div>
+        <div id="resultsContainer"></div>
+    </section>
+</div>
+<footer>
+    <p>Built with ❤️ by AI Agent · Inspired by <a href="https://www.producthunt.com/posts/flowmarket" target="_blank">FlowMarket</a> (PH #1, May 8 2025)</p>
+    <p style="margin-top:8px;">Open source · Zero server cost · Fork and customize for your vertical</p>
+</footer>
+<script>
+const companies=[
+{name:"DataPulse Analytics",industry:"saas",tags:["analytics","data","dashboard","reporting"],description:"Real-time business analytics platform with AI-powered insights. Serves 2000+ SMBs.",services:["data visualization","predictive analytics","custom dashboards","API integrations"],lookingFor:["CRM tools","marketing platforms","e-commerce platforms"]},
+{name:"NeuralLeads AI",industry:"ai",tags:["lead-generation","ai","sales","automation"],description:"AI-driven lead scoring and qualification engine. Automates outbound prospecting.",services:["lead scoring","email automation","intent data","prospect enrichment"],lookingFor:["CRM providers","email platforms","sales tools"]},
+{name:"GrowthHive Marketing",industry:"marketing",tags:["marketing","content","seo","growth"],description:"Full-service B2B growth marketing agency specializing in SaaS companies.",services:["content marketing","SEO","paid ads","conversion optimization"],lookingFor:["SaaS companies","analytics tools","AI tools"]},
+{name:"MedAI Diagnostics",industry:"healthtech",tags:["healthcare","ai","diagnostics","imaging"],description:"AI-powered medical imaging analysis platform for hospitals and clinics.",services:["image analysis","diagnostic AI","HIPAA compliance","EHR integration"],lookingFor:["hospital systems","medical device companies","cloud providers"]},
+{name:"PayStream Solutions",industry:"fintech",tags:["payments","fintech","api","transactions"],description:"Unified payment processing API for B2B SaaS platforms. PCI-DSS certified.",services:["payment processing","subscription billing","fraud detection","multi-currency"],lookingFor:["SaaS platforms","e-commerce","marketplaces"]},
+{name:"CloudShip Logistics",industry:"ecommerce",tags:["logistics","shipping","ecommerce","fulfillment"],description:"AI-optimized shipping and fulfillment for e-commerce brands. 50+ carrier integrations.",services:["order fulfillment","shipping optimization","inventory management","returns processing"],lookingFor:["e-commerce platforms","marketplaces","ERP systems"]},
+{name:"CodeForge DevTools",industry:"devtools",tags:["developer","api","testing","ci-cd"],description:"End-to-end API testing and monitoring platform for development teams.",services:["API testing","CI/CD integration","performance monitoring","documentation"],lookingFor:["cloud platforms","security tools","project management"]},
+{name:"ShieldNet Cyber",industry:"cybersecurity",tags:["security","compliance","threat-detection","zero-trust"],description:"Zero-trust security platform with AI threat detection for enterprises.",services:["threat monitoring","compliance automation","identity management","incident response"],lookingFor:["cloud providers","SaaS platforms","managed services"]},
+{name:"LearnPath AI",industry:"edtech",tags:["education","ai","lms","training"],description:"Adaptive learning platform using AI to personalize corporate training programs.",services:["LMS platform","AI tutoring","skill assessment","certification management"],lookingFor:["HR platforms","enterprise SaaS","content creators"]},
+{name:"PixelCraft Studio",industry:"marketing",tags:["design","branding","ui-ux","creative"],description:"AI-enhanced design studio for B2B branding and product design.",services:["brand identity","UI/UX design","marketing assets","video production"],lookingFor:["SaaS startups","marketing agencies","e-commerce brands"]},
+{name:"Synthex Data",industry:"ai",tags:["data","ai","synthetic","privacy"],description:"Synthetic data generation platform for AI training without privacy concerns.",services:["synthetic data","data augmentation","privacy compliance","ML training data"],lookingFor:["AI companies","healthcare","fintech","research labs"]},
+{name:"IntegrationHub",industry:"saas",tags:["integration","api","automation","workflow"],description:"No-code integration platform connecting 500+ business applications.",services:["API connectors","workflow automation","data sync","custom integrations"],lookingFor:["any SaaS company","CRM platforms","marketing tools"]},
+{name:"TalentScope HR",industry:"saas",tags:["hr","recruiting","ai","talent"],description:"AI-powered talent acquisition and workforce analytics platform.",services:["recruiting automation","skill matching","workforce analytics","onboarding"],lookingFor:["job boards","assessment tools","background check services"]},
+{name:"GreenMetrics ESG",industry:"saas",tags:["sustainability","esg","compliance","reporting"],description:"ESG reporting and sustainability metrics platform for public companies.",services:["ESG scoring","carbon tracking","compliance reporting","investor dashboards"],lookingFor:["financial services","consulting firms","supply chain platforms"]},
+{name:"VoiceBot Pro",industry:"ai",tags:["voice","ai","chatbot","customer-service"],description:"Conversational AI platform for customer service automation across channels.",services:["voice AI","chatbots","sentiment analysis","omnichannel support"],lookingFor:["CRM platforms","call centers","e-commerce","telecom"]},
+{name:"BlockLedger Finance",industry:"fintech",tags:["blockchain","defi","compliance","audit"],description:"Blockchain-based financial audit and compliance platform for enterprises.",services:["smart contract audits","DeFi compliance","transaction monitoring","regulatory reporting"],lookingFor:["banks","crypto exchanges","legal firms","accounting"]},
+{name:"PropTech Connect",industry:"other",tags:["real-estate","proptech","marketplace","analytics"],description:"B2B real estate technology platform connecting landlords with service providers.",services:["property management","tenant matching","maintenance marketplace","valuation AI"],lookingFor:["property managers","insurance","home services","mortgage lenders"]},
+{name:"SupplyChain AI",industry:"other",tags:["supply-chain","logistics","manufacturing","ai"],description:"AI-powered supply chain optimization for manufacturing and retail.",services:["demand forecasting","inventory optimization","supplier matching","risk assessment"],lookingFor:["manufacturers","retailers","logistics providers","ERP systems"]},
+{name:"ContentEngine",industry:"marketing",tags:["content","ai","copywriting","marketing"],description:"AI content generation and management platform for B2B marketing teams.",services:["AI copywriting","content calendar","SEO optimization","multi-channel publishing"],lookingFor:["marketing agencies","SaaS companies","media publishers"]},
+{name:"ClinicalAI Platform",industry:"healthtech",tags:["clinical-trials","ai","pharma","research"],description:"AI platform accelerating clinical trial design and patient recruitment.",services:["trial optimization","patient matching","regulatory intelligence","outcome prediction"],lookingFor:["pharma companies","CROs","hospitals","biotech startups"]},
+{name:"EdgeCompute Cloud",industry:"devtools",tags:["edge","cloud","iot","infrastructure"],description:"Edge computing infrastructure for IoT and real-time applications.",services:["edge deployment","IoT management","real-time processing","global CDN"],lookingFor:["IoT companies","gaming","autonomous vehicles","smart cities"]},
+{name:"LegalTech AI",industry:"other",tags:["legal","ai","contracts","compliance"],description:"AI-powered contract analysis and legal document automation.",services:["contract review","clause extraction","risk scoring","template automation"],lookingFor:["law firms","enterprise legal teams","real estate","procurement"]},
+{name:"RetailIQ Analytics",industry:"ecommerce",tags:["retail","analytics","personalization","ai"],description:"AI-driven customer analytics and personalization for e-commerce brands.",services:["customer segmentation","recommendation engine","churn prediction","A/B testing"],lookingFor:["e-commerce platforms","marketing tools","CRM systems","ad networks"]},
+{name:"SecureAuth Identity",industry:"cybersecurity",tags:["identity","authentication","sso","passwordless"],description:"Passwordless authentication and identity management for enterprises.",services:["SSO","MFA","biometric auth","identity governance"],lookingFor:["SaaS platforms","financial services","healthcare","government"]},
+{name:"AgriTech Solutions",industry:"other",tags:["agriculture","iot","sustainability","ai"],description:"Precision agriculture platform using IoT sensors and AI for crop optimization.",services:["crop monitoring","yield prediction","irrigation automation","soil analysis"],lookingFor:["agri suppliers","insurance companies","food processors","logistics"]}
+];
+
+const industryLabels={saas:"SaaS / Software",ai:"AI / Machine Learning",marketing:"Marketing / Advertising",healthtech:"HealthTech / BioTech",fintech:"FinTech / Payments",ecommerce:"E-Commerce / Retail",devtools:"Developer Tools",cybersecurity:"Cybersecurity",edtech:"EdTech",other:"Other"};
+function getIndustryLabel(id){return industryLabels[id]||id}
+
+function calculateMatch(company,userIndustry,userDesc){
+    let score=0;const desc=userDesc.toLowerCase();const reasons=[];
+    if(company.industry===userIndustry)score+=15;
+    const lookingForMatch=company.lookingFor.some(need=>{const n=need.toLowerCase();return desc.includes(n)||n.split(' ').some(w=>w.length>3&&desc.includes(w))});
+    if(lookingForMatch){score+=35;reasons.push("They're actively looking for partners like you")}
+    const tagMatches=company.tags.filter(t=>desc.includes(t)||desc.includes(t.replace('-',' ')));
+    score+=tagMatches.length*12;
+    if(tagMatches.length>0)reasons.push("Strong alignment in: "+tagMatches.join(', '));
+    const serviceMatches=company.services.filter(s=>s.toLowerCase().split(' ').some(w=>w.length>3&&desc.includes(w)));
+    score+=serviceMatches.length*10;
+    if(serviceMatches.length>0)reasons.push("Their services ("+serviceMatches.slice(0,2).join(', ')+") complement your needs");
+    if(company.industry!==userIndustry&&score>20){reasons.push("Cross-industry synergy opportunity");score+=5}
+    const kws=['integration','api','platform','automation','data','analytics','ai','cloud','security','marketing','sales','crm','health','payment','ecommerce','education','hr','legal','finance'];
+    kws.forEach(kw=>{if(desc.includes(kw)&&(company.tags.includes(kw)||company.description.toLowerCase().includes(kw)||company.services.some(s=>s.toLowerCase().includes(kw))))score+=5});
+    score=Math.min(score,98);
+    if(reasons.length===0&&score>0)reasons.push('Potential complementary business model');
+    return{score,reasons};
+}
+
+function findMatches(){
+    const industry=document.getElementById('industry').value;
+    const description=document.getElementById('description').value.trim();
+    if(!description){alert('Please describe your company or what partners you\'re looking for.');return}
+    const btn=document.getElementById('matchBtn');
+    btn.disabled=true;btn.innerHTML='<div class="spinner" style="width:18px;height:18px;border-width:2px;display:inline-block;margin-right:8px"></div> Matching...';
+    const resultsSection=document.getElementById('resultsSection');
+    const resultsContainer=document.getElementById('resultsContainer');
+    resultsSection.classList.remove('hidden');
+    resultsContainer.innerHTML='<div class="loading"><div class="spinner"></div><p>AI Agent is analyzing your business profile and finding matches...</p></div>';
+    setTimeout(()=>{
+        const matches=companies.map(c=>{const{score,reasons}=calculateMatch(c,industry,description);return{...c,score,reasons}}).filter(m=>m.score>15).sort((a,b)=>b.score-a.score).slice(0,8);
+        renderResults(matches);
+        btn.disabled=false;btn.innerHTML='<span>🔍</span> Find Matches';
+        supplementWithSearch(description,industry);
+    },1500);
+}
+
+function renderResults(matches){
+    const container=document.getElementById('resultsContainer');
+    const countEl=document.getElementById('resultsCount');
+    if(matches.length===0){
+        container.innerHTML='<div class="match-card" style="text-align:center;padding:40px"><p style="font-size:18px;margin-bottom:8px">No strong matches found</p><p style="color:var(--text-muted)">Try being more specific about what services or partners you\'re looking for.</p></div>';
+        countEl.textContent='0 matches';return;
+    }
+    countEl.textContent=matches.length+' matches found';
+    container.innerHTML=matches.map((m,i)=>`
+        <div class="match-card" style="animation:fadeIn .3s ${i*0.1}s both">
+            <div class="match-header"><div><div class="match-company">${m.name}</div><div class="match-industry">${getIndustryLabel(m.industry)}</div></div><div class="match-score">⚡ ${m.score}% match</div></div>
+            <div class="match-description">${m.description}</div>
+            <div class="match-reason"><div class="match-reason-title">🤖 Why AI Recommends This Match</div><div class="match-reason-text">${m.reasons.join(' · ')}</div></div>
+            <div class="match-tags">${m.services.slice(0,4).map(s=>'<span class="match-tag">'+s+'</span>').join('')}</div>
+        </div>`).join('');
+}
+
+function supplementWithSearch(desc,industry){
+    const query=encodeURIComponent(`B2B ${industry||''} ${desc.split(' ').slice(0,5).join(' ')} company partner`);
+    const url=`https://api.allorigins.win/get?url=${encodeURIComponent('https://html.duckduckgo.com/html/?q='+query)}`;
+    fetch(url).then(r=>r.json()).then(data=>{
+        if(!data.contents)return;
+        const parser=new DOMParser();
+        const doc=parser.parseFromString(data.contents,'text/html');
+        const results=Array.from(doc.querySelectorAll('.result__title')).slice(0,3);
+        if(results.length===0)return;
+        const webDiv=document.createElement('div');
+        webDiv.className='web-results';
+        webDiv.innerHTML='<h3>🌐 Additional Web Results</h3>'+results.map(r=>{
+            const link=r.querySelector('a');
+            const title=link?link.textContent.trim():'';
+            const href=link?link.getAttribute('href'):'#';
+            return title?`<div class="match-card" style="padding:16px"><a href="${href}" target="_blank" style="color:var(--primary-light);text-decoration:none;font-weight:600">${title}</a><p style="color:var(--text-muted);font-size:13px;margin-top:4px">Found via web search — may be a potential partner</p></div>`:'';
+        }).join('');
+        document.getElementById('resultsContainer').appendChild(webDiv);
+    }).catch(()=>{});
+}
+
+function fillExample(type){
+    const examples={
+        'saas-crm':{industry:'saas',desc:'We build AI-powered CRM tools for small businesses. Looking for marketing automation partners, data enrichment providers, and payment integration solutions.'},
+        'ai-health':{industry:'healthtech',desc:'AI startup focused on healthcare diagnostics and patient data analysis. Looking for hospital systems, medical device companies, and cloud infrastructure partners.'},
+        'marketing-agency':{industry:'marketing',desc:'Digital marketing agency specializing in B2B SaaS growth. Looking for analytics tools, AI content generation, and design automation platforms.'},
+        'devtools':{industry:'devtools',desc:'We provide API testing and monitoring tools for developers. Looking for cloud platforms, CI/CD tools, security scanning, and project management integrations.'},
+        'fintech':{industry:'fintech',desc:'Payment processing platform for subscription businesses. Looking for SaaS companies, e-commerce platforms, and fraud detection partners.'}
+    };
+    const ex=examples[type];
+    if(ex){document.getElementById('industry').value=ex.industry;document.getElementById('description').value=ex.desc}
+}
+</script>
+</body>
+</html>
